@@ -1,16 +1,16 @@
 {
   "name": "satiscode",
   "version": "2.5.0",
-  "description": "A lightweight C/C++, Python, JSON, and XML editor powered by Monaco, clangd, Pyright, FIXSON, and FIXML.",
+  "description": "A lightweight C/C++, Python, JSON, JSONC, and XML editor powered by Monaco, clangd, Pyright, FIXSON, FIXSONC, and FIXML.",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build": "npm --prefix packages/FIXSON-LSP install && npm --prefix packages/FIXSON-LSP run build && npm --prefix packages/FIXML-LSP install && npm --prefix packages/FIXML-LSP run build",
+    "build": "npm --prefix packages/FIXSON-LSP install && npm --prefix packages/FIXSON-LSP run build && npm --prefix packages/FIXSONC-LSP install && npm --prefix packages/FIXSONC-LSP run build && npm --prefix packages/FIXML-LSP install && npm --prefix packages/FIXML-LSP run build",
     "dist:win": "npm run build && electron-builder --win nsis",
     "test": "npm run test:all",
     "test:all": "npm run build && node --test",
     "lint": "eslint .",
-    "typecheck": "npm --prefix packages/FIXSON-LSP run typecheck && npm --prefix packages/FIXML-LSP run typecheck",
+    "typecheck": "npm --prefix packages/FIXSON-LSP run typecheck && npm --prefix packages/FIXSONC-LSP run typecheck && npm --prefix packages/FIXML-LSP run typecheck",
     "verify-assets": "node scripts/verify-assets.js",
     "depcheck": "node scripts/check-dependencies.js"
   },
@@ -20,7 +20,9 @@
     "clangd",
     "pyright",
     "fixson",
+    "fixsonc",
     "json",
+    "jsonc",
     "fixml",
     "xml",
     "c",
@@ -89,6 +91,10 @@
       {
         "from": "packages/FIXSON-LSP/dist",
         "to": "FIXSON-LSP/dist"
+      },
+      {
+        "from": "packages/FIXSONC-LSP/dist",
+        "to": "FIXSONC-LSP/dist"
       },
       {
         "from": "packages/FIXML-LSP/dist",

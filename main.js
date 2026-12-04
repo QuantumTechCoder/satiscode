@@ -14,6 +14,8 @@ let pyrightProcess = null;
 let pyrightBuffer = Buffer.alloc(0);
 let fixsonProcess = null;
 let fixsonBuffer = Buffer.alloc(0);
+let fixsoncProcess = null;
+let fixsoncBuffer = Buffer.alloc(0);
 let fixmlProcess = null;
 let fixmlBuffer = Buffer.alloc(0);
 let settingsManager = null;
@@ -90,6 +92,13 @@ function sendToFixson(message) {
   fixsonProcess.stdin.write(Buffer.concat([header, body]));
 }
 
+function sendToFixsonc(message) {
+  if (!fixsoncProcess || fixsoncProcess.stdin.destroyed) return;
+  const body = Buffer.from(JSON.stringify(message), 'utf8');
+  const header = Buffer.from(`Content-Length: ${body.length}\r\n\r\n`, 'ascii');
+  fixsoncProcess.stdin.write(Buffer.concat([header, body]));
+}
+
 function sendToFixml(message) {
   if (!fixmlProcess || fixmlProcess.stdin.destroyed) return;
   const body = Buffer.from(JSON.stringify(message), 'utf8');
@@ -118,6 +127,12 @@ function stopFixson() {
   if (fixsonProcess) fixsonProcess.kill();
   fixsonProcess = null;
   fixsonBuffer = Buffer.alloc(0);
+}
+
+function stopFixsonc() {
+  if (fixsoncProcess) fixsoncProcess.kill();
+  fixsoncProcess = null;
+  fixsoncBuffer = Buffer.alloc(0);
 }
 
 function stopFixml() {
@@ -220,6 +235,29 @@ function gracefulStopFixson() {
   });
 }
 
+function gracefulStopFixsonc() {
+  if (!fixsoncProcess) return Promise.resolve();
+  const processToStop = fixsoncProcess;
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      if (fixsoncProcess === processToStop) stopFixsonc();
+      resolve();
+    };
+    const timeout = setTimeout(finish, 1000);
+    processToStop.once('exit', finish);
+    sendToFixsonc({ jsonrpc: '2.0', id: Date.now(), method: 'shutdown', params: null });
+    setTimeout(() => {
+      if (!settled && !processToStop.killed) {
+        sendToFixsonc({ jsonrpc: '2.0', method: 'exit', params: null });
+      }
+    }, 250);
+  });
+}
+
 function gracefulStopFixml() {
   if (!fixmlProcess) return Promise.resolve();
   const processToStop = fixmlProcess;
@@ -260,6 +298,12 @@ function getFixsonPath() {
   return app.isPackaged
     ? path.join(process.resourcesPath, 'FIXSON-LSP', 'dist', 'server.js')
     : path.join(__dirname, 'packages', 'FIXSON-LSP', 'dist', 'server.js');
+}
+
+function getFixsoncPath() {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, 'FIXSONC-LSP', 'dist', 'server.js')
+    : path.join(__dirname, 'packages', 'FIXSONC-LSP', 'dist', 'server.js');
 }
 
 function getFixmlPath() {
@@ -462,6 +506,72 @@ function startFixson(event, rootPath) {
     sendToRenderer(event, 'fixson:exit');
     fixsonProcess = null;
     fixsonBuffer = Buffer.alloc(0);
+  });
+
+  return processStarted;
+}
+
+function startFixsonc(event, rootPath) {
+  stopFixsonc();
+
+  const projectRoot = path.resolve(rootPath || process.cwd());
+  const fixsoncCommand = getFixsoncPath();
+
+  const child = spawn(process.execPath, [fixsoncCommand, '--stdio'], {
+    cwd: projectRoot,
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+    stdio: ['pipe', 'pipe', 'pipe']
+  });
+  fixsoncProcess = child;
+
+  const processStarted = new Promise((resolve, reject) => {
+    child.once('spawn', () => resolve({ projectRoot, command: fixsoncCommand }));
+    child.once('error', reject);
+  });
+
+  child.stdout.on('data', (chunk) => {
+    if (fixsoncProcess !== child) return;
+    fixsoncBuffer = Buffer.concat([fixsoncBuffer, chunk]);
+
+    while (true) {
+      const headerEnd = fixsoncBuffer.indexOf('\r\n\r\n');
+      if (headerEnd < 0) break;
+
+      const header = fixsoncBuffer.subarray(0, headerEnd).toString('ascii');
+      const lengthMatch = header.match(/Content-Length:\s*(\d+)/i);
+      if (!lengthMatch) {
+        fixsoncBuffer = fixsoncBuffer.subarray(headerEnd + 4);
+        continue;
+      }
+
+      const bodyLength = Number(lengthMatch[1]);
+      const bodyStart = headerEnd + 4;
+      if (fixsoncBuffer.length < bodyStart + bodyLength) break;
+
+      const body = fixsoncBuffer.subarray(bodyStart, bodyStart + bodyLength).toString('utf8');
+      fixsoncBuffer = fixsoncBuffer.subarray(bodyStart + bodyLength);
+
+      try {
+        sendToRenderer(event, 'fixsonc:message', JSON.parse(body));
+      } catch (error) {
+        console.error('Invalid FIXSONC message:', error);
+      }
+    }
+  });
+
+  child.stderr.on('data', (chunk) => {
+    if (fixsoncProcess !== child) return;
+    sendToRenderer(event, 'fixsonc:stderr', chunk.toString());
+  });
+  child.on('error', (error) => {
+    if (fixsoncProcess !== child) return;
+    sendToRenderer(event, 'fixsonc:error', error.message);
+  });
+  child.on('exit', () => {
+    if (fixsoncProcess !== child) return;
+    sendToRenderer(event, 'fixsonc:exit');
+    fixsoncProcess = null;
+    fixsoncBuffer = Buffer.alloc(0);
   });
 
   return processStarted;
@@ -686,24 +796,28 @@ ipcMain.on('pyright:stop', stopPyright);
 ipcMain.handle('fixson:start', (event, rootPath) => startFixson(event, rootPath));
 ipcMain.on('fixson:message', (_event, message) => sendToFixson(message));
 ipcMain.on('fixson:stop', stopFixson);
+ipcMain.handle('fixsonc:start', (event, rootPath) => startFixsonc(event, rootPath));
+ipcMain.on('fixsonc:message', (_event, message) => sendToFixsonc(message));
+ipcMain.on('fixsonc:stop', stopFixsonc);
 ipcMain.handle('fixml:start', (event, rootPath) => startFixml(event, rootPath));
 ipcMain.on('fixml:message', (_event, message) => sendToFixml(message));
 ipcMain.on('fixml:stop', stopFixml);
 
 ipcMain.handle('app:exit', async () => {
   isQuitting = true;
-  await Promise.all([gracefulStopClangd(), gracefulStopPyright(), gracefulStopFixson(), gracefulStopFixml()]);
+  await Promise.all([gracefulStopClangd(), gracefulStopPyright(), gracefulStopFixson(), gracefulStopFixsonc(), gracefulStopFixml()]);
   app.quit();
 });
 app.on('before-quit', (event) => {
   if (isQuitting) return;
   isQuitting = true;
   event.preventDefault();
-  Promise.all([gracefulStopClangd(), gracefulStopPyright(), gracefulStopFixson(), gracefulStopFixml()]).finally(() => app.quit());
+  Promise.all([gracefulStopClangd(), gracefulStopPyright(), gracefulStopFixson(), gracefulStopFixsonc(), gracefulStopFixml()]).finally(() => app.quit());
 });
 app.on('will-quit', () => {
   stopClangd();
   stopPyright();
   stopFixson();
+  stopFixsonc();
   stopFixml();
 });

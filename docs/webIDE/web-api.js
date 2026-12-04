@@ -270,6 +270,14 @@
     onFixsonMessage: () => {},
     onFixsonStderr: () => {},
     onFixsonError: () => {},
-    onFixsonExit: () => {}
+    onFixsonExit: () => {},
+
+    startFixsonc: async () => { throw new Error('FIXSONC is unavailable in Web IDE'); },
+    sendFixsoncMessage: () => {},
+    stopFixsonc: () => {},
+    onFixsoncMessage: () => {},
+    onFixsoncStderr: () => {},
+    onFixsoncError: () => {},
+    onFixsoncExit: () => {}
   };
 })();

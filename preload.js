@@ -61,6 +61,15 @@ contextBridge.exposeInMainWorld('api', {
   onFixsonError: (callback) => ipcRenderer.on('fixson:error', (_event, message) => callback(message)),
   onFixsonExit: (callback) => ipcRenderer.on('fixson:exit', () => callback()),
 
+  // --- FIXSONC ---
+  startFixsonc: (rootPath) => ipcRenderer.invoke('fixsonc:start', rootPath),
+  sendFixsoncMessage: (message) => ipcRenderer.send('fixsonc:message', message),
+  stopFixsonc: () => ipcRenderer.send('fixsonc:stop'),
+  onFixsoncMessage: (callback) => ipcRenderer.on('fixsonc:message', (_event, message) => callback(message)),
+  onFixsoncStderr: (callback) => ipcRenderer.on('fixsonc:stderr', (_event, message) => callback(message)),
+  onFixsoncError: (callback) => ipcRenderer.on('fixsonc:error', (_event, message) => callback(message)),
+  onFixsoncExit: (callback) => ipcRenderer.on('fixsonc:exit', () => callback()),
+
   // --- FIXML ---
   startFixml: (rootPath) => ipcRenderer.invoke('fixml:start', rootPath),
   sendFixmlMessage: (message) => ipcRenderer.send('fixml:message', message),

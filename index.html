@@ -74,6 +74,7 @@
         <button class="source-language-option" data-source-language="html"><span class="language-badge">&lt;&gt;</span><span data-i18n="sourceHtml">HTML</span></button>
         <button class="source-language-option" data-source-language="typescript"><span class="language-badge">TS</span><span data-i18n="sourceTypeScript">TypeScript</span></button>
         <button class="source-language-option" data-source-language="json"><span class="language-badge">{ }</span><span data-i18n="sourceJson">JSON</span></button>
+        <button class="source-language-option" data-source-language="jsonc"><span class="language-badge">{//}</span><span data-i18n="sourceJsonc">JSONC</span></button>
         <button class="source-language-option" data-source-language="xml"><span class="language-badge">&lt;/&gt;</span><span data-i18n="sourceXml">XML</span></button>
         <button class="source-language-option" data-source-language="plaintext"><span class="language-badge">Aa</span><span data-i18n="sourcePlainText">Plain Text</span></button>
         <button class="source-language-option" data-source-language="python"><span class="language-badge">Py</span><span data-i18n="sourcePython">Python</span></button>
@@ -263,16 +264,19 @@
       let clangdRequestId = 0;
       let pyrightRequestId = 0;
       let fixsonRequestId = 0;
+      let fixsoncRequestId = 0;
       let fixmlRequestId = 0;
       let documentVersion = 1;
       let changeTimeout = null;
       const clangdPendingRequests = new Map();
       const pyrightPendingRequests = new Map();
       const fixsonPendingRequests = new Map();
+      const fixsoncPendingRequests = new Map();
       const fixmlPendingRequests = new Map();
       let clangdStarted = false;
       let pyrightStarted = false;
       let fixsonStarted = false;
+      let fixsoncStarted = false;
       let fixmlStarted = false;
       let currentDirectory = null;
       let manualLanguage = null;
@@ -292,7 +296,7 @@
           newFile: 'New', openFile: 'Open', openFolder: 'Open Folder', saveFile: 'Save', saveAs: 'Save As', gitBlame: '⑂ Blame',
           showGitBlame: 'Show Git blame for the active file', find: 'Find', exit: 'Exit', explorer: 'Explorer', sourceControl: 'Source Control',
           sourceLanguage: 'Select source language', sourceAuto: 'Auto', sourceC: 'C', sourceCpp: 'C++', sourceCss: 'CSS',
-          sourceJavaScript: 'JavaScript', sourceHtml: 'HTML', sourceTypeScript: 'TypeScript', sourceJson: 'JSON', sourceXml: 'XML', sourcePlainText: 'Plain Text', sourcePython: 'Python', sourceMarkdown: 'Markdown',
+          sourceJavaScript: 'JavaScript', sourceHtml: 'HTML', sourceTypeScript: 'TypeScript', sourceJson: 'JSON', sourceJsonc: 'JSONC', sourceXml: 'XML', sourcePlainText: 'Plain Text', sourcePython: 'Python', sourceMarkdown: 'Markdown',
           sourceToml: 'TOML', sourceSql: 'SQL',
           interfaceTheme: 'Interface theme', darkTheme: 'Dark Theme', lightTheme: 'Light Theme', highContrastTheme: 'High Contrast',
           changeLanguage: 'Change interface language', sidebarViews: 'Sidebar views', gitControls: 'Git controls', problems: 'Problems',
@@ -305,6 +309,7 @@
           clangdIdle: 'clangd: idle', clangdReady: 'clangd: ready', clangdStarting: 'clangd: starting', clangdUnavailable: 'clangd: unavailable',
           pyrightReady: 'pyright: ready', pyrightStarting: 'pyright: starting', pyrightUnavailable: 'pyright: unavailable',
           fixsonReady: 'fixson: ready', fixsonStarting: 'fixson: starting', fixsonUnavailable: 'fixson: unavailable',
+          fixsoncReady: 'fixsonc: ready', fixsoncStarting: 'fixsonc: starting', fixsoncUnavailable: 'fixsonc: unavailable',
           fixmlReady: 'fixml: ready', fixmlStarting: 'fixml: starting', fixmlUnavailable: 'fixml: unavailable',
           operational: 'satiscode: Operational', starting: 'satiscode: Starting', error: 'satiscode: Error', offline: 'satiscode: Offline'
         },
@@ -312,7 +317,7 @@
           newFile: 'Nuevo', openFile: 'Abrir archivo', openFolder: 'Abrir carpeta', saveFile: 'Guardar', saveAs: 'Guardar como', gitBlame: '⑂ Anotaciones',
           showGitBlame: 'Mostrar las anotaciones Git del archivo activo', find: 'Buscar', exit: 'Salir', explorer: 'Explorador', sourceControl: 'Control de código fuente',
           sourceLanguage: 'Seleccionar lenguaje del archivo', sourceAuto: 'Automático', sourceC: 'C', sourceCpp: 'C++', sourceCss: 'CSS',
-          sourceJavaScript: 'JavaScript', sourceHtml: 'HTML', sourceTypeScript: 'TypeScript', sourceJson: 'JSON', sourceXml: 'XML', sourcePlainText: 'Texto sin formato', sourcePython: 'Python', sourceMarkdown: 'Markdown',
+          sourceJavaScript: 'JavaScript', sourceHtml: 'HTML', sourceTypeScript: 'TypeScript', sourceJson: 'JSON', sourceJsonc: 'JSONC', sourceXml: 'XML', sourcePlainText: 'Texto sin formato', sourcePython: 'Python', sourceMarkdown: 'Markdown',
           sourceToml: 'TOML', sourceSql: 'SQL',
           interfaceTheme: 'Tema de la interfaz', darkTheme: 'Tema oscuro', lightTheme: 'Tema claro', highContrastTheme: 'Alto contraste',
           changeLanguage: 'Cambiar el idioma de la interfaz', sidebarViews: 'Vistas de la barra lateral', gitControls: 'Controles de Git', problems: 'Problemas',
@@ -325,6 +330,7 @@
           clangdIdle: 'clangd: inactivo', clangdReady: 'clangd: listo', clangdStarting: 'clangd: iniciando', clangdUnavailable: 'clangd: no disponible',
           pyrightReady: 'pyright: listo', pyrightStarting: 'pyright: iniciando', pyrightUnavailable: 'pyright: no disponible',
           fixsonReady: 'fixson: listo', fixsonStarting: 'fixson: iniciando', fixsonUnavailable: 'fixson: no disponible',
+          fixsoncReady: 'fixsonc: listo', fixsoncStarting: 'fixsonc: iniciando', fixsoncUnavailable: 'fixsonc: no disponible',
           fixmlReady: 'fixml: listo', fixmlStarting: 'fixml: iniciando', fixmlUnavailable: 'fixml: no disponible',
           operational: 'satiscode: operativo', starting: 'satiscode: iniciando', error: 'satiscode: error', offline: 'satiscode: desconectado'
         }
@@ -344,8 +350,10 @@
       };
       const hasEditorLanguage = (filePath) => isCppFile(filePath) || languageByExtension.has(extensionForPath(filePath));
       const activeLanguage = (filePath) => manualLanguage || languageForPath(filePath || '');
+      const monacoLanguageFor = (language) => (language === 'jsonc' ? 'json' : language);
       const isActiveCppLanguage = () => activeLanguage(currentFilePath) === 'c' || activeLanguage(currentFilePath) === 'cpp';
       const isActivePythonLanguage = () => activeLanguage(currentFilePath) === 'python';
+      const isActiveJsoncLanguage = () => activeLanguage(currentFilePath) === 'jsonc' || (activeLanguage(currentFilePath) === 'json' && extensionForPath(currentFilePath || '') === '.jsonc');
       const isActiveJsonLanguage = () => activeLanguage(currentFilePath) === 'json' && extensionForPath(currentFilePath || '') !== '.jsonc';
       const isActiveXmlLanguage = () => activeLanguage(currentFilePath) === 'xml';
       const pathToUri = (filePath) => {
@@ -360,7 +368,7 @@
         }
       };
       const virtualDocumentUri = (workspacePath, language) => {
-        const ext = language === 'c' ? 'c' : language === 'cpp' ? 'cpp' : language === 'python' ? 'py' : language === 'json' ? 'json' : 'txt';
+        const ext = language === 'c' ? 'c' : language === 'cpp' ? 'cpp' : language === 'python' ? 'py' : language === 'jsonc' ? 'jsonc' : language === 'json' ? 'json' : 'txt';
         return pathToUri(`${workspacePath}\\untitled.${ext}`);
       };
       const positionToLsp = (position) => ({ line: position.lineNumber - 1, character: position.column - 1 });
@@ -409,6 +417,7 @@
           monaco.editor.setModelMarkers(window.editor.getModel(), 'clangd', []);
           monaco.editor.setModelMarkers(window.editor.getModel(), 'pyright', []);
           monaco.editor.setModelMarkers(window.editor.getModel(), 'fixson', []);
+          monaco.editor.setModelMarkers(window.editor.getModel(), 'fixsonc', []);
           monaco.editor.setModelMarkers(window.editor.getModel(), 'fixml', []);
         }
       }
@@ -476,8 +485,8 @@
       function updateSourceLanguageLabel() {
         const language = activeLanguage(currentFilePath);
         const labels = translations[window.appSettings?.language] || translations.en;
-        const languageLabels = { auto: labels.sourceAuto, c: labels.sourceC, cpp: labels.sourceCpp, css: labels.sourceCss, javascript: labels.sourceJavaScript, html: labels.sourceHtml, typescript: labels.sourceTypeScript, json: labels.sourceJson, xml: labels.sourceXml, python: labels.sourcePython, plaintext: labels.sourcePlainText, markdown: labels.sourceMarkdown, toml: labels.sourceToml || 'TOML', sql: labels.sourceSql || 'SQL' };
-        const icons = { auto: '◇', c: 'C', cpp: 'C++', css: '#', javascript: 'JS', html: '<>', typescript: 'TS', json: '{}', xml: '</>', python: 'Py', plaintext: 'Aa', markdown: 'MD', toml: 'TOML', sql: 'SQL' };
+        const languageLabels = { auto: labels.sourceAuto, c: labels.sourceC, cpp: labels.sourceCpp, css: labels.sourceCss, javascript: labels.sourceJavaScript, html: labels.sourceHtml, typescript: labels.sourceTypeScript, json: labels.sourceJson, jsonc: labels.sourceJsonc || 'JSONC', xml: labels.sourceXml, python: labels.sourcePython, plaintext: labels.sourcePlainText, markdown: labels.sourceMarkdown, toml: labels.sourceToml || 'TOML', sql: labels.sourceSql || 'SQL' };
+        const icons = { auto: '◇', c: 'C', cpp: 'C++', css: '#', javascript: 'JS', html: '<>', typescript: 'TS', json: '{}', jsonc: '{//}', xml: '</>', python: 'Py', plaintext: 'Aa', markdown: 'MD', toml: 'TOML', sql: 'SQL' };
         document.getElementById('source-language-label').textContent = languageLabels[language] || languageLabels.auto;
         document.querySelector('#source-language-btn .language-badge').textContent = icons[language] || icons.auto;
       }
@@ -498,6 +507,11 @@
           window.api.stopFixson();
           fixsonStarted = false;
         }
+        if (fixsoncStarted) {
+          if (currentDocumentUri) sendFixsoncNotification('textDocument/didClose', { textDocument: { uri: currentDocumentUri } });
+          window.api.stopFixsonc();
+          fixsoncStarted = false;
+        }
         if (fixmlStarted) {
           if (currentDocumentUri) sendFixmlNotification('textDocument/didClose', { textDocument: { uri: currentDocumentUri } });
           window.api.stopFixml();
@@ -509,7 +523,7 @@
         manualLanguage = language === 'auto' ? null : language;
         const selectedLanguage = activeLanguage(currentFilePath);
 
-        monaco.editor.setModelLanguage(window.editor.getModel(), selectedLanguage);
+        monaco.editor.setModelLanguage(window.editor.getModel(), monacoLanguageFor(selectedLanguage));
         updateSourceLanguageLabel();
 
         if (isActiveCppLanguage()) {
@@ -520,6 +534,10 @@
           stopLanguageServers();
           clearProblems();
           startPyrightServer();
+        } else if (isActiveJsoncLanguage()) {
+          stopLanguageServers();
+          clearProblems();
+          startFixsoncServer();
         } else if (isActiveJsonLanguage()) {
           stopLanguageServers();
           clearProblems();
@@ -609,6 +627,9 @@
         if (fixsonStarted) {
           sendFixsonNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
         }
+        if (fixsoncStarted) {
+          sendFixsoncNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
+        }
         if (fixmlStarted) {
           sendFixmlNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
         }
@@ -630,6 +651,10 @@
           if (fixsonStarted) {
             window.api.stopFixson();
             fixsonStarted = false;
+          }
+          if (fixsoncStarted) {
+            window.api.stopFixsonc();
+            fixsoncStarted = false;
           }
           if (fixmlStarted) {
             window.api.stopFixml();
@@ -661,6 +686,10 @@
             window.api.stopFixson();
             fixsonStarted = false;
           }
+          if (fixsoncStarted) {
+            window.api.stopFixsonc();
+            fixsoncStarted = false;
+          }
           if (fixmlStarted) {
             window.api.stopFixml();
             fixmlStarted = false;
@@ -682,6 +711,40 @@
             }
             startPyrightServer();
           }
+        } else if (isActiveJsoncLanguage()) {
+          if (clangdStarted) {
+            window.api.stopClangd();
+            clangdStarted = false;
+          }
+          if (pyrightStarted) {
+            window.api.stopPyright();
+            pyrightStarted = false;
+          }
+          if (fixsonStarted) {
+            window.api.stopFixson();
+            fixsonStarted = false;
+          }
+          if (fixmlStarted) {
+            window.api.stopFixml();
+            fixmlStarted = false;
+          }
+          if (fixsoncStarted && currentDocumentUri) {
+            sendFixsoncNotification('textDocument/didOpen', {
+              textDocument: {
+                uri: currentDocumentUri,
+                languageId: 'jsonc',
+                version: documentVersion,
+                text: window.editor.getValue()
+              }
+            });
+            setEditorStatus('fixsoncReady');
+          } else {
+            if (fixsoncStarted) {
+              window.api.stopFixsonc();
+              fixsoncStarted = false;
+            }
+            startFixsoncServer();
+          }
         } else if (isActiveJsonLanguage()) {
           if (clangdStarted) {
             window.api.stopClangd();
@@ -690,6 +753,10 @@
           if (pyrightStarted) {
             window.api.stopPyright();
             pyrightStarted = false;
+          }
+          if (fixsoncStarted) {
+            window.api.stopFixsonc();
+            fixsoncStarted = false;
           }
           if (fixmlStarted) {
             window.api.stopFixml();
@@ -724,6 +791,10 @@
           if (fixsonStarted) {
             window.api.stopFixson();
             fixsonStarted = false;
+          }
+          if (fixsoncStarted) {
+            window.api.stopFixsonc();
+            fixsoncStarted = false;
           }
           if (fixmlStarted && currentDocumentUri) {
             sendFixmlNotification('textDocument/didOpen', {
@@ -926,6 +997,25 @@
         window.api.sendFixsonMessage({ jsonrpc: '2.0', method, params });
       }
 
+      function sendFixsoncRequest(method, params) {
+        const id = ++fixsoncRequestId;
+        return new Promise((resolve, reject) => {
+          const timeout = setTimeout(() => {
+            fixsoncPendingRequests.delete(id);
+            reject(new Error(`FIXSONC request timed out: ${method}`));
+          }, 15000);
+          fixsoncPendingRequests.set(id, {
+            resolve: (result) => { clearTimeout(timeout); resolve(result); },
+            reject: (error) => { clearTimeout(timeout); reject(error); }
+          });
+          window.api.sendFixsoncMessage({ jsonrpc: '2.0', id, method, params });
+        });
+      }
+
+      function sendFixsoncNotification(method, params) {
+        window.api.sendFixsoncMessage({ jsonrpc: '2.0', method, params });
+      }
+
       function sendFixmlRequest(method, params) {
         const id = ++fixmlRequestId;
         return new Promise((resolve, reject) => {
@@ -946,6 +1036,7 @@
       }
 
       function sendRequest(method, params) {
+        if (isActiveJsoncLanguage()) return sendFixsoncRequest(method, params);
         if (isActiveJsonLanguage()) return sendFixsonRequest(method, params);
         if (isActiveXmlLanguage()) return sendFixmlRequest(method, params);
         if (isActivePythonLanguage()) return sendPyrightRequest(method, params);
@@ -953,6 +1044,7 @@
       }
 
       function sendNotification(method, params) {
+        if (isActiveJsoncLanguage()) return sendFixsoncNotification(method, params);
         if (isActiveJsonLanguage()) return sendFixsonNotification(method, params);
         if (isActiveXmlLanguage()) return sendFixmlNotification(method, params);
         if (isActivePythonLanguage()) return sendPyrightNotification(method, params);
@@ -1065,6 +1157,43 @@
         });
       }
 
+      async function startFixsoncServer() {
+        if (!isActiveJsoncLanguage()) return;
+        if (fixsoncStarted) window.api.stopFixsonc();
+        fixsoncStarted = true;
+        setEditorStatus('fixsoncStarting');
+        const workspacePath = currentDirectory || await window.api.getWorkspacePath();
+        const rootPath = currentFilePath ? currentFilePath.substring(0, Math.max(currentFilePath.lastIndexOf('\\'), currentFilePath.lastIndexOf('/'))) : workspacePath;
+        currentDocumentUri = currentDocumentUri || virtualDocumentUri(workspacePath, 'jsonc');
+        console.info(`Starting FIXSONC for ${currentDocumentUri}`);
+        window.api.startFixsonc(rootPath || undefined).then(() => sendFixsoncRequest('initialize', {
+          processId: null,
+          rootUri: pathToUri(rootPath),
+          capabilities: {
+            textDocument: {
+              synchronization: { didSave: true },
+              completion: { completionItem: { snippetSupport: true } },
+              hover: { contentFormat: ['markdown', 'plaintext'] }
+            }
+          }
+        })).then(() => {
+          sendFixsoncNotification('initialized', {});
+          sendFixsoncNotification('textDocument/didOpen', {
+            textDocument: {
+              uri: currentDocumentUri,
+              languageId: 'jsonc',
+              version: documentVersion,
+              text: window.editor.getValue()
+            }
+          });
+          setEditorStatus('fixsoncReady');
+        }).catch((error) => {
+          fixsoncStarted = false;
+          console.warn(`FIXSONC is unavailable. JSONC editing will continue without language services: ${error.message || error}`);
+          setEditorStatus('fixsoncUnavailable');
+        });
+      }
+
       async function startFixmlServer() {
         if (!isActiveXmlLanguage()) return;
         if (fixmlStarted) window.api.stopFixml();
@@ -1105,6 +1234,7 @@
       function startLanguageServer() {
         if (isActiveCppLanguage()) return startClangdServer();
         if (isActivePythonLanguage()) return startPyrightServer();
+        if (isActiveJsoncLanguage()) return startFixsoncServer();
         if (isActiveJsonLanguage()) return startFixsonServer();
         if (isActiveXmlLanguage()) return startFixmlServer();
       }
@@ -1216,6 +1346,40 @@
         const error = new Error('FIXSON exited before completing its requests.');
         fixsonPendingRequests.forEach((request) => request.reject(error));
         fixsonPendingRequests.clear();
+      });
+      window.api.onFixsoncMessage((message) => {
+        if (message.id !== undefined && fixsoncPendingRequests.has(message.id)) {
+          const request = fixsoncPendingRequests.get(message.id);
+          fixsoncPendingRequests.delete(message.id);
+          if (message.error) request.reject(new Error(message.error.message || 'FIXSONC request failed'));
+          else request.resolve(message.result);
+        }
+        if (message.method === 'textDocument/publishDiagnostics') {
+          const diagUri = message.params?.uri;
+          if (currentDocumentUri && diagUri && normalizeDocumentUri(diagUri) !== normalizeDocumentUri(currentDocumentUri)) return;
+          currentProblems = (message.params?.diagnostics || []).map((diagnostic) => ({
+            ...rangeToMonaco(diagnostic.range),
+            message: diagnostic.message,
+            severity: diagnostic.severity === 1 ? monaco.MarkerSeverity.Error : diagnostic.severity === 2 ? monaco.MarkerSeverity.Warning : monaco.MarkerSeverity.Info,
+            source: 'fixsonc'
+          }));
+          monaco.editor.setModelMarkers(window.editor.getModel(), 'fixsonc', currentProblems);
+          renderProblems();
+        }
+      });
+      window.api.onFixsoncError((message) => {
+        fixsoncStarted = false;
+        fixsoncPendingRequests.forEach((request) => request.reject(new Error(message)));
+        fixsoncPendingRequests.clear();
+        console.warn(`FIXSONC is unavailable. JSONC editing will continue without language services: ${message}`);
+        setEditorStatus('fixsoncUnavailable');
+      });
+      window.api.onFixsoncStderr((message) => console.warn(`FIXSONC: ${message.trim()}`));
+      window.api.onFixsoncExit(() => {
+        fixsoncStarted = false;
+        const error = new Error('FIXSONC exited before completing its requests.');
+        fixsoncPendingRequests.forEach((request) => request.reject(error));
+        fixsoncPendingRequests.clear();
       });
       window.api.onFixmlMessage((message) => {
         if (message.id !== undefined && fixmlPendingRequests.has(message.id)) {
@@ -1350,8 +1514,9 @@
       monaco.languages.registerCompletionItemProvider('json', {
         triggerCharacters: ['"'],
         provideCompletionItems: async (_model, position) => {
-          if (!fixsonStarted) return { suggestions: [] };
-          const result = await sendFixsonRequest('textDocument/completion', {
+          const useFixsonc = fixsoncStarted && isActiveJsoncLanguage();
+          if (!useFixsonc && !fixsonStarted) return { suggestions: [] };
+          const result = await (useFixsonc ? sendFixsoncRequest : sendFixsonRequest)('textDocument/completion', {
             textDocument: { uri: currentDocumentUri },
             position: positionToLsp(position)
           });
@@ -1368,8 +1533,9 @@
       });
       monaco.languages.registerHoverProvider('json', {
         provideHover: async (_model, position) => {
-          if (!fixsonStarted) return null;
-          const result = await sendFixsonRequest('textDocument/hover', {
+          const useFixsonc = fixsoncStarted && isActiveJsoncLanguage();
+          if (!useFixsonc && !fixsonStarted) return null;
+          const result = await (useFixsonc ? sendFixsoncRequest : sendFixsonRequest)('textDocument/hover', {
             textDocument: { uri: currentDocumentUri },
             position: positionToLsp(position)
           });
@@ -1424,7 +1590,7 @@
         }
 
         if (!currentDocumentUri) return;
-        if (!clangdStarted && !pyrightStarted && !fixsonStarted && !fixmlStarted) return;
+        if (!clangdStarted && !pyrightStarted && !fixsonStarted && !fixsoncStarted && !fixmlStarted) return;
         if (changeTimeout) clearTimeout(changeTimeout);
         changeTimeout = setTimeout(() => {
           documentVersion++;
@@ -1436,6 +1602,8 @@
             sendClangdNotification('textDocument/didChange', payload);
           } else if (pyrightStarted && isActivePythonLanguage()) {
             sendPyrightNotification('textDocument/didChange', payload);
+          } else if (fixsoncStarted && isActiveJsoncLanguage()) {
+            sendFixsoncNotification('textDocument/didChange', payload);
           } else if (fixsonStarted && isActiveJsonLanguage()) {
             sendFixsonNotification('textDocument/didChange', payload);
           } else if (fixmlStarted && isActiveXmlLanguage()) {
@@ -1468,7 +1636,7 @@
         if (tab.id === tabManager.activeTabId) {
           currentFilePath = savedPath;
           currentDocumentUri = pathToUri(savedPath);
-          monaco.editor.setModelLanguage(tab.model, languageForPath(savedPath));
+          monaco.editor.setModelLanguage(tab.model, monacoLanguageFor(languageForPath(savedPath)));
           updateMarkdownDisplay(tab);
           updateSourceLanguageLabel();
           if (isActiveCppLanguage()) {
@@ -1481,6 +1649,11 @@
               if (previousDocumentUri) sendFixsonNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
               window.api.stopFixson();
               fixsonStarted = false;
+            }
+            if (fixsoncStarted) {
+              if (previousDocumentUri) sendFixsoncNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
+              window.api.stopFixsonc();
+              fixsoncStarted = false;
             }
             if (fixmlStarted) {
               if (previousDocumentUri) sendFixmlNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
@@ -1503,6 +1676,11 @@
               window.api.stopFixson();
               fixsonStarted = false;
             }
+            if (fixsoncStarted) {
+              if (previousDocumentUri) sendFixsoncNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
+              window.api.stopFixsonc();
+              fixsoncStarted = false;
+            }
             if (fixmlStarted) {
               if (previousDocumentUri) sendFixmlNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
               window.api.stopFixml();
@@ -1512,6 +1690,44 @@
               startPyrightServer();
             } else {
               sendPyrightNotification('textDocument/didSave', { textDocument: { uri: currentDocumentUri } });
+            }
+          } else if (isActiveJsoncLanguage()) {
+            if (clangdStarted) {
+              if (previousDocumentUri) sendClangdNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
+              window.api.stopClangd();
+              clangdStarted = false;
+            }
+            if (pyrightStarted) {
+              if (previousDocumentUri) sendPyrightNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
+              window.api.stopPyright();
+              pyrightStarted = false;
+            }
+            if (fixsonStarted) {
+              if (previousDocumentUri) sendFixsonNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
+              window.api.stopFixson();
+              fixsonStarted = false;
+            }
+            if (fixmlStarted) {
+              if (previousDocumentUri) sendFixmlNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
+              window.api.stopFixml();
+              fixmlStarted = false;
+            }
+            if (!fixsoncStarted) {
+              startFixsoncServer();
+            } else if (previousDocumentUri !== currentDocumentUri) {
+              if (previousDocumentUri) {
+                sendFixsoncNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
+              }
+              sendFixsoncNotification('textDocument/didOpen', {
+                textDocument: {
+                  uri: currentDocumentUri,
+                  languageId: 'jsonc',
+                  version: documentVersion,
+                  text: tab.model.getValue()
+                }
+              });
+            } else {
+              sendFixsoncNotification('textDocument/didSave', { textDocument: { uri: currentDocumentUri } });
             }
           } else if (isActiveJsonLanguage()) {
             if (clangdStarted) {
@@ -1523,6 +1739,11 @@
               if (previousDocumentUri) sendPyrightNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
               window.api.stopPyright();
               pyrightStarted = false;
+            }
+            if (fixsoncStarted) {
+              if (previousDocumentUri) sendFixsoncNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
+              window.api.stopFixsonc();
+              fixsoncStarted = false;
             }
             if (fixmlStarted) {
               if (previousDocumentUri) sendFixmlNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
@@ -1561,6 +1782,11 @@
               if (previousDocumentUri) sendFixsonNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
               window.api.stopFixson();
               fixsonStarted = false;
+            }
+            if (fixsoncStarted) {
+              if (previousDocumentUri) sendFixsoncNotification('textDocument/didClose', { textDocument: { uri: previousDocumentUri } });
+              window.api.stopFixsonc();
+              fixsoncStarted = false;
             }
             if (!fixmlStarted) {
               startFixmlServer();
